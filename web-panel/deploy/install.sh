@@ -19,6 +19,8 @@ fi
 PROJECT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 # shellcheck source=./lib-tls.sh
 source "$PROJECT_DIR/deploy/lib-tls.sh"
+# shellcheck source=./lib-node.sh
+source "$PROJECT_DIR/deploy/lib-node.sh"
 
 # When this script (or a parent, e.g. bootstrap.sh via `curl | sudo bash`) has its stdin
 # occupied by a downloaded script instead of a real terminal, plain `read` gets EOF
@@ -191,13 +193,9 @@ echo "=================================================="
 echo
 
 # ---------- 1. Node.js ----------
-if ! command -v node >/dev/null 2>&1; then
-  echo "📦 Setting up Node.js 20..."
-  curl -fsSL https://deb.nodesource.com/setup_20.x | bash -
-  apt-get install -y nodejs
-else
-  echo "✅ Node.js already installed ($(node -v))"
-fi
+# Not just "is Node installed?": an unsupported version (e.g. Node 26) is replaced by
+# Node 22 LTS, otherwise better-sqlite3 fails to build during npm install (see lib-node.sh).
+ensure_supported_node || exit 1
 
 # ---------- 2. Certbot & dig (+ Nginx only if that mode was chosen) ----------
 apt-get update -y

@@ -5,7 +5,7 @@
   <img src="https://img.shields.io/badge/license-GPL--3.0-red.svg" alt="License: GPL-3.0">
 </a>
   <img src="https://img.shields.io/badge/bash-5.0+-4EAA25.svg" alt="Bash">
-  <img src="https://img.shields.io/badge/node.js-16.x+-339933.svg" alt="Node.js">
+  <img src="https://img.shields.io/badge/node.js-20%20%7C%2022-339933.svg" alt="Node.js">
   <img src="https://img.shields.io/badge/PRs-welcome-brightgreen.svg" alt="PRs Welcome">
   <img src="https://img.shields.io/badge/Powered%20by-NOSTRA-ff69b4.svg" alt="Powered by NOSTRA">
 </p>
