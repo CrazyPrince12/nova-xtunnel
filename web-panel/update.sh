@@ -9,7 +9,12 @@ fi
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$SCRIPT_DIR"
 
+PROJECT_DIR="$SCRIPT_DIR"
+# shellcheck source=./deploy/lib-node.sh
+source "$SCRIPT_DIR/deploy/lib-node.sh"
+
 echo "Mise à jour de NOVA XTUNNEL (panel web)..."
+ensure_supported_node || exit 1
 npm install --omit=dev
 
 if systemctl list-unit-files | grep -q "^novaxpanel.service"; then

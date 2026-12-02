@@ -112,6 +112,9 @@ cmd_update() {
     print_warning "This directory is not a git repository — replace the files manually"
     echo "   (or re-clone the repository) then run 'novaxpanel update' again."
   fi
+  # shellcheck source=./lib-node.sh
+  source "$PROJECT_DIR/deploy/lib-node.sh"
+  ensure_supported_node || return 1
   print_info "📦 npm install..."
   cd web-panel 2>/dev/null || cd "$PROJECT_DIR"
   npm install --omit=dev

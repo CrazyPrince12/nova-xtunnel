@@ -35,7 +35,9 @@ cutoff. SSH accounts, by contrast, report real usage read from
 ## Requirements
 
 - A VPS already running `menu.sh` / ZiVPN.
-- Node.js 18+.
+- Node.js 20 (the version used by the tutorial). With other versions (e.g. 24, 26),
+  `better-sqlite3` 11.x cannot be built: `npm install` fails with `gyp ERR! build error`.
+  The install script detects this and replaces any other Node.js version with Node.js 20 automatically.
 - Must run as **root** (like `menu.sh`), since it calls `useradd`, `usermod`,
   `chage`, `chpasswd`, `userdel`.
 
@@ -66,7 +68,7 @@ sudo bash deploy/install.sh \
 sudo bash deploy/install.sh --domain panel.yourdomain.com --tls-mode node --port 8443
 ```
 
-The script then: installs Node.js 20 / Certbot / Nginx as needed, writes
+The script then: installs Node.js 20 (or replaces any other version with it) / Certbot / Nginx as needed, writes
 `.env`, runs `npm install`, creates and starts the `novaxpanel` systemd
 service, obtains a TLS certificate (with automatic Cloudflare-proxy
 detection: DNS-01, temporary proxy bypass, or self-signed, your choice),
