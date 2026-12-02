@@ -193,8 +193,8 @@ echo "=================================================="
 echo
 
 # ---------- 1. Node.js ----------
-# Not just "is Node installed?": an unsupported version (e.g. Node 26) is replaced by
-# Node 22 LTS, otherwise better-sqlite3 fails to build during npm install (see lib-node.sh).
+# Not just "is Node installed?": any other version (e.g. Node 26) is replaced by
+# Node 20 (the version used by the tutorial), otherwise better-sqlite3 fails to build during npm install (see lib-node.sh).
 ensure_supported_node || exit 1
 
 # ---------- 2. Certbot & dig (+ Nginx only if that mode was chosen) ----------

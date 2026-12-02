@@ -7,11 +7,11 @@
 # "gyp ERR! build error ... better_sqlite3.o Error 1").
 #
 # So we don't just check that Node is *present*: we check its *major version* and,
-# if it isn't supported, (re)install the recommended LTS from NodeSource.
+# if it isn't Node 20 (the version used by the tutorial), (re)install Node 20 from NodeSource.
 # The systemd unit runs /usr/bin/node, which is where the NodeSource package installs it.
 
-NODE_RECOMMENDED_MAJOR=22
-NODE_SUPPORTED_MAJORS="20 22"
+NODE_RECOMMENDED_MAJOR=20
+NODE_SUPPORTED_MAJORS="20"
 
 # Prints the major version of /usr/bin/node (or of `node` on PATH), empty if none.
 node_major_version() {
@@ -57,11 +57,11 @@ ensure_supported_node() {
   fi
 
   if [[ -z "$major" ]]; then
-    echo "📦 Node.js not found → installing Node.js ${NODE_RECOMMENDED_MAJOR} (LTS)..."
+    echo "📦 Node.js not found → installing Node.js ${NODE_RECOMMENDED_MAJOR} (same version as the tutorial)..."
   else
-    echo "⚠️  Node.js v${major} detected: not supported by the panel (better-sqlite3 cannot be built on it)."
-    echo "    Supported versions: ${NODE_SUPPORTED_MAJORS// /, }. Replacing it with Node.js ${NODE_RECOMMENDED_MAJOR} (LTS)..."
-    # apt refuses to downgrade on its own (e.g. 26 -> 22), so remove the current package first.
+    echo "⚠️  Node.js v${major} detected: the panel must run on Node.js ${NODE_RECOMMENDED_MAJOR} (better-sqlite3 fails to build on recent versions such as 24/26)."
+    echo "    Supported version: ${NODE_SUPPORTED_MAJORS// /, }. Replacing it with Node.js ${NODE_RECOMMENDED_MAJOR} (same version as the tutorial)..."
+    # apt refuses to downgrade on its own (e.g. 26 -> 20), so remove the current package first.
     apt-get remove -y nodejs || true
   fi
 
