@@ -363,3 +363,15 @@ form.inline { display: inline; }
   .btn, .nav-toggle, input, select, textarea { min-height: 40px; } /* comfortable touch targets */
   .actions-cell { flex-wrap: wrap; }
 }
+
+/* ---- Inline SVG icons (lib/icons.js) - replace the emojis used previously ---- */
+.icon { display: inline-block; vertical-align: -0.18em; flex-shrink: 0; }
+.stat-label .icon { vertical-align: -0.2em; margin-right: 2px; color: var(--cyan); }
+.about-logo .icon { vertical-align: -0.12em; color: var(--cyan); margin: 0 4px; }
+.about-tagline .icon, .about-closing .icon { color: var(--violet); }
+.about-link .icon { color: var(--cyan); }
+.about-link .icon-brand-whatsapp { color: #25D366; }
+.about-link .icon-brand-discord { color: #5865F2; }
+.about-link .icon-brand-telegram { color: #26A5E4; }
+.about-link .icon-brand-facebook { color: #1877F2; }
+.about-link .icon-brand-youtube { color: #FF0000; }

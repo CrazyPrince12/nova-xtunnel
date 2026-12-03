@@ -45,19 +45,19 @@
         <p class="muted" style="margin-bottom:14px;"><%= t('system.traffic.interface') %>: <span class="mono"><%= iface %></span></p>
         <div class="stat-grid" style="margin-bottom:10px;">
           <div class="stat-card">
-            <div class="stat-label">⬇️ <%= t('system.traffic.download') %></div>
+            <div class="stat-label"><%- icon('arrow-down') %> <%= t('system.traffic.download') %></div>
             <div class="stat-value" id="traffic-rx-rate">—</div>
           </div>
           <div class="stat-card">
-            <div class="stat-label">⬆️ <%= t('system.traffic.upload') %></div>
+            <div class="stat-label"><%- icon('arrow-up') %> <%= t('system.traffic.upload') %></div>
             <div class="stat-value" id="traffic-tx-rate">—</div>
           </div>
           <div class="stat-card">
             <div class="stat-label"><%= t('system.traffic.total_since_boot') %></div>
             <div class="stat-value" style="font-size:14px;" id="traffic-totals">
-              ⬇️ <%= totals.rx != null ? (Math.round(totals.rx / 1024 / 1024)) + ' MB' : '—' %>
+              <%- icon('arrow-down') %> <span id="traffic-total-rx"><%= totals.rx != null ? (Math.round(totals.rx / 1024 / 1024)) + ' MB' : '—' %></span>
               &nbsp;/&nbsp;
-              ⬆️ <%= totals.tx != null ? (Math.round(totals.tx / 1024 / 1024)) + ' MB' : '—' %>
+              <%- icon('arrow-up') %> <span id="traffic-total-tx"><%= totals.tx != null ? (Math.round(totals.tx / 1024 / 1024)) + ' MB' : '—' %></span>
             </div>
           </div>
         </div>
@@ -80,7 +80,7 @@
         <form method="POST" action="/admin/system/torrent-block">
           <input type="hidden" name="enabled" value="<%= torrentBlockEnabled ? '0' : '1' %>">
           <button type="submit" class="btn small <%= torrentBlockEnabled ? 'danger' : '' %>">
-            <%= torrentBlockEnabled ? t('system.torrent.disable') : t('system.torrent.enable') %>
+            <%- icon(torrentBlockEnabled ? 'lock-open' : 'lock') %> <%= torrentBlockEnabled ? t('system.torrent.disable') : t('system.torrent.enable') %>
           </button>
         </form>
       </div>
@@ -126,7 +126,10 @@
         rxEl.textContent = fmtRate(data.rate.rxBps);
         txEl.textContent = fmtRate(data.rate.txBps);
         if (totalsEl && data.totals) {
-          totalsEl.innerHTML = '⬇️ ' + Math.round(data.totals.rx / 1024 / 1024) + ' MB &nbsp;/&nbsp; ⬆️ ' + Math.round(data.totals.tx / 1024 / 1024) + ' MB';
+          var totalRxEl = document.getElementById('traffic-total-rx');
+          var totalTxEl = document.getElementById('traffic-total-tx');
+          if (totalRxEl) totalRxEl.textContent = Math.round(data.totals.rx / 1024 / 1024) + ' MB';
+          if (totalTxEl) totalTxEl.textContent = Math.round(data.totals.tx / 1024 / 1024) + ' MB';
         }
       }).catch(function () {});
     }

@@ -5,6 +5,7 @@ const quota = require('../lib/quota');
 const clientsLib = require('../lib/clients');
 const audit = require('../lib/audit');
 const connectionInfo = require('../lib/connectionInfo');
+const liveStats = require('../lib/liveStats');
 const config = require('../config');
 const { requireAdmin } = require('../middleware/auth');
 
@@ -75,6 +76,14 @@ router.get('/resellers/:id', (req, res) => {
     reseller, stats, clients: clientsWithUsage, deletedClients, activity, protocols: config.PROTOCOLS,
     error: req.query.error, success: req.query.success
   });
+});
+
+// JSON polled by the reseller detail page to refresh its counters in real time.
+router.get('/resellers/:id/live-stats', (req, res) => {
+  const reseller = db.prepare('SELECT * FROM resellers WHERE id = ?').get(req.params.id);
+  if (!reseller) return res.status(404).json({ error: 'not_found' });
+  res.set('Cache-Control', 'no-store');
+  res.json(liveStats.buildLiveStats(reseller, res.locals.fmtData));
 });
 
 router.post('/resellers/:id/edit', (req, res) => {
