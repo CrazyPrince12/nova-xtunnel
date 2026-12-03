@@ -90,10 +90,82 @@
     });
   }
 
+  // Real-time counters on the reseller dashboard / admin reseller detail page. The page's
+  // container carries data-live-stats="<json url>"; elements to refresh are tagged with
+  // data-live / data-live-bar / data-live-client-* attributes (see the EJS views). The
+  // server-side limiter updates per-client usage every 30 s, so polling every 15 s is enough.
+  const LIVE_STATS_INTERVAL_MS = 15000;
+
+  function setText(selector, value) {
+    if (value == null) return;
+    const text = String(value);
+    document.querySelectorAll(selector).forEach((el) => {
+      if (el.textContent !== text) el.textContent = text;
+    });
+  }
+
+  function setBar(el, pct, level) {
+    if (!el || pct == null) return;
+    el.style.width = pct + '%';
+    if (level !== undefined) {
+      el.classList.remove('quota-bar-warning', 'quota-bar-danger');
+      if (level) el.classList.add(level);
+    }
+  }
+
+  function applyLiveStats(data) {
+    ['online', 'consumed', 'lockedClients', 'expiredClients'].forEach((key) => {
+      setText('[data-live="' + key + '"]', data[key]);
+    });
+    if (data.consumedPct != null) {
+      document.querySelectorAll('[data-live-bar="consumed"]').forEach((el) => setBar(el, data.consumedPct));
+    }
+    (data.clients || []).forEach((c) => {
+      if (c.online != null) setText('[data-live-client-online="' + c.id + '"]', c.online);
+      if (c.used != null) setText('[data-live-client-used="' + c.id + '"]', c.used);
+      if (c.pct != null) {
+        setBar(document.querySelector('[data-live-client-bar="' + c.id + '"]'), c.pct, c.level);
+        const pctEl = document.querySelector('[data-live-client-pct="' + c.id + '"]');
+        if (pctEl) {
+          pctEl.textContent = c.pct + '%';
+          pctEl.classList.remove('quota-bar-warning', 'quota-bar-danger');
+          if (c.level) pctEl.classList.add(c.level);
+        }
+      }
+    });
+  }
+
+  function initLiveStats() {
+    const root = document.querySelector('[data-live-stats]');
+    if (!root || root.dataset.liveAttached) return;
+    root.dataset.liveAttached = '1';
+    const url = root.dataset.liveStats;
+    let inFlight = false;
+
+    function poll() {
+      if (document.hidden || inFlight) return;
+      inFlight = true;
+      fetch(url, { credentials: 'same-origin', headers: { Accept: 'application/json' }, cache: 'no-store' })
+        .then((r) => {
+          const type = r.headers.get('content-type') || '';
+          // A logged-out session gets redirected to the HTML login page: ignore it silently.
+          if (!r.ok || type.indexOf('application/json') === -1) return null;
+          return r.json();
+        })
+        .then((data) => { if (data) applyLiveStats(data); })
+        .catch(() => { /* network hiccup: try again on the next tick */ })
+        .then(() => { inFlight = false; });
+    }
+
+    setInterval(poll, LIVE_STATS_INTERVAL_MS);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) poll(); });
+  }
+
   function initAll() {
     attachPasswordToggles();
     attachActionMenus();
     attachCopyButtons();
+    initLiveStats();
   }
 
   if (document.readyState === 'loading') {

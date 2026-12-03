@@ -2,7 +2,7 @@
 <div class="shell">
   <%- include('../partials/sidebar', { role: 'reseller' }) %>
 
-  <div class="main">
+  <div class="main" data-live-stats="/reseller/live-stats">
     <div class="topbar">
       <div>
         <h1 class="page-title"><%= t('nav.my_clients') %></h1>
@@ -27,27 +27,25 @@
     <div class="stat-grid">
       <div class="stat-card">
         <div class="stat-label"><%= t('reseller_dash.stat.online_users') %></div>
-        <div class="stat-value"><%= stats.onlineClientCount %> / <%= reseller.max_users %></div>
+        <div class="stat-value" data-live="online"><%= stats.onlineClientCount %> / <%= reseller.max_users %></div>
         <div class="quota-text"><span class="quota-text-label">Connexions allouées:</span> <span class="quota-text-value"><%= stats.allocatedConnections %> / <%= reseller.max_users %></span></div>
       </div>
       <div class="stat-card">
         <div class="stat-label"><%= t('reseller_dash.stat.quota_consumed') %></div>
-        <div class="stat-value">
-          <%= fmtData(stats.consumedTotalGb) %> / <%= reseller.data_quota_gb == null ? '∞' : fmtData(reseller.data_quota_gb) %>
-        </div>
+        <div class="stat-value" data-live="consumed"><%= fmtData(stats.consumedTotalGb) %> / <%= reseller.data_quota_gb == null ? '∞' : fmtData(reseller.data_quota_gb) %></div>
         <% if (reseller.data_quota_gb != null) { %>
           <div class="quota-bar-track" style="margin-top:10px;">
-            <div class="quota-bar-fill" style="width: <%= Math.min(100, (stats.consumedTotalGb / reseller.data_quota_gb) * 100) %>%;"></div>
+            <div class="quota-bar-fill" data-live-bar="consumed" style="width: <%= Math.min(100, (stats.consumedTotalGb / reseller.data_quota_gb) * 100) %>%;"></div>
           </div>
         <% } %>
       </div>
       <div class="stat-card">
         <div class="stat-label"><%= t('reseller_dash.stat.locked_clients') %></div>
-        <div class="stat-value" style="color: var(--warning);"><%= stats.lockedClientCount %></div>
+        <div class="stat-value" style="color: var(--warning);" data-live="lockedClients"><%= stats.lockedClientCount %></div>
       </div>
       <div class="stat-card">
         <div class="stat-label"><%= t('reseller_dash.stat.expired_clients') %></div>
-        <div class="stat-value" style="color: var(--warning);"><%= stats.expiredClientCount %></div>
+        <div class="stat-value" style="color: var(--warning);" data-live="expiredClients"><%= stats.expiredClientCount %></div>
       </div>
       <div class="stat-card">
         <div class="stat-label"><%= t('reseller_dash.stat.account_expiry') %></div>

@@ -60,6 +60,9 @@ PYPROXY_SOCKS_SERVICE="/etc/systemd/system/pyproxy-socks.service"
 PYPROXY_WS_SERVICE="/etc/systemd/system/pyproxy-ws.service"
 PYPROXY_CONFIG_FILE="$DB_DIR/pyproxy_config.conf"
 LIMITER_SCRIPT="/usr/local/bin/novaxtunnel-limiter.sh"
+# Bump whenever the limiter script below changes: `menu` (and `menu --sync-runtime`, run by
+# terminal-panel/update.sh) regenerate + restart the limiter only when this version differs.
+LIMITER_VERSION="2026-12-03.1"
 LIMITER_SERVICE="/etc/systemd/system/novaxtunnel-limiter.service"
 BANDWIDTH_DIR="$DB_DIR/bandwidth"
 BANDWIDTH_SCRIPT="/usr/local/bin/novaxtunnel-bandwidth.sh"
@@ -362,6 +365,7 @@ delete_novaxtunnel_user_accounts() {
         fi
         rm -f "$BANDWIDTH_DIR/${username}.usage"
         rm -rf "$BANDWIDTH_DIR/pidtrack/${username}"
+        rm -f "$BANDWIDTH_DIR/pidtrack/${username}__"*.cnt "$BANDWIDTH_DIR/pidtrack/${username}__"*.last 2>/dev/null
     done
 
     if [[ -f "$DB_FILE" ]]; then
@@ -653,7 +657,7 @@ setup_limiter_service() {
     # Combined limiter + bandwidth monitoring
     cat > "$LIMITER_SCRIPT" << 'EOF'
 #!/bin/bash
-# NOVA XTUNNEL limiter version 2026-08-10.1
+# NOVA XTUNNEL limiter version __LIMITER_VERSION__
 DB_FILE="/etc/novaxtunnel/users.db"
 BW_DIR="/etc/novaxtunnel/bandwidth"
 PID_DIR="$BW_DIR/pidtrack"
@@ -662,6 +666,26 @@ SCAN_INTERVAL=30
 
 mkdir -p "$BW_DIR" "$PID_DIR"
 shopt -s nullglob
+
+# Per-process byte snapshots used to be stored as "*.last" with a different unit
+# (rchar + wchar, i.e. every tunneled byte counted twice). Drop them so the first scan
+# with the new unit doesn't see a bogus delta.
+rm -f "$PID_DIR"/*.last 2>/dev/null
+
+# Start time (clock ticks since boot, /proc/<pid>/stat field 22) of a process, in $START_TICKS.
+proc_start_ticks() {
+    local stat_line rest
+    START_TICKS=""
+    { read -r stat_line < "/proc/$1/stat"; } 2>/dev/null || return 1
+    rest=${stat_line##*) }
+    # shellcheck disable=SC2086
+    set -- $rest
+    START_TICKS="${20}"
+    [[ "$START_TICKS" =~ ^[0-9]+$ ]]
+}
+
+proc_start_ticks "$$"
+LIMITER_START_TICKS="${START_TICKS:-0}"
 
 write_banner_if_changed() {
     local user="$1"
@@ -860,7 +884,11 @@ while true; do
             write_banner_if_changed "$user" "$banner_content"
         fi
 
-        [[ -z "$bandwidth_gb" || "$bandwidth_gb" == "0" ]] && continue
+        # Usage is tracked for EVERY account - also the unlimited ones (bandwidth_gb = 0):
+        # the web panel sums these counters into each reseller's "consumed quota", which
+        # stayed stuck at 0 bytes when only accounts with a quota were measured.
+        # Only the lock-on-quota-reached step below is reserved to accounts with a quota.
+        [[ "$bandwidth_gb" =~ ^[0-9]+([.][0-9]+)?$ ]] || bandwidth_gb=0
 
         usagefile="$BW_DIR/${user}.usage"
         accumulated=0
@@ -870,27 +898,29 @@ while true; do
         fi
 
         if (( ${#unique_pids[@]} == 0 )); then
-            rm -f "$PID_DIR/${user}__"*.last 2>/dev/null
+            rm -f "$PID_DIR/${user}__"*.cnt 2>/dev/null
+            [[ -f "$usagefile" ]] || printf "0\n" > "$usagefile"
             continue
         fi
 
         delta_total=0
         for pid in "${!unique_pids[@]}"; do
             io_file="/proc/$pid/io"
-            cur=0
-            if [[ -r "$io_file" ]]; then
-                rchar=0
-                wchar=0
-                while read -r key value; do
-                    case "$key" in
-                        rchar:) rchar=${value:-0} ;;
-                        wchar:) wchar=${value:-0} ;;
-                    esac
-                done < "$io_file"
-                cur=$((rchar + wchar))
-            fi
+            [[ -r "$io_file" ]] || continue
+            rchar=0
+            wchar=0
+            while read -r key value; do
+                case "$key" in
+                    rchar:) rchar=${value:-0} ;;
+                    wchar:) wchar=${value:-0} ;;
+                esac
+            done < "$io_file"
+            # A tunnel relays every byte twice through sshd: read from one socket, written
+            # to the other (client -> sshd -> internet, and back). rchar + wchar therefore
+            # counted each byte of real traffic twice; the average is the real volume.
+            cur=$(( (rchar + wchar) / 2 ))
 
-            pidfile="$PID_DIR/${user}__${pid}.last"
+            pidfile="$PID_DIR/${user}__${pid}.cnt"
             if [[ -f "$pidfile" ]]; then
                 read -r prev < "$pidfile"
                 [[ "$prev" =~ ^[0-9]+$ ]] || prev=0
@@ -899,20 +929,31 @@ while true; do
                 else
                     d=$cur
                 fi
-                delta_total=$((delta_total + d))
+            elif proc_start_ticks "$pid" && (( START_TICKS > LIMITER_START_TICKS )); then
+                # Session opened since the limiter started: everything it moved so far is new.
+                d=$cur
+            else
+                # Session that was already open before the limiter (re)started: take a
+                # baseline only, its earlier traffic is unknown / already counted.
+                d=0
             fi
+            delta_total=$((delta_total + d))
             printf "%s\n" "$cur" > "$pidfile"
         done
 
-        for f in "$PID_DIR/${user}__"*.last; do
+        for f in "$PID_DIR/${user}__"*.cnt; do
             [[ -f "$f" ]] || continue
             fpid=${f##*__}
-            fpid=${fpid%.last}
+            fpid=${fpid%.cnt}
             [[ -d "/proc/$fpid" ]] || rm -f "$f"
         done
 
         new_total=$((accumulated + delta_total))
-        printf "%s\n" "$new_total" > "$usagefile"
+        if (( delta_total > 0 )) || [[ ! -f "$usagefile" ]]; then
+            printf "%s\n" "$new_total" > "$usagefile.tmp" && mv -f "$usagefile.tmp" "$usagefile"
+        fi
+
+        [[ "$bandwidth_gb" == "0" || "$bandwidth_gb" =~ ^0+([.]0+)?$ ]] && continue
 
         quota_bytes=$(awk "BEGIN {printf \"%.0f\", $bandwidth_gb * 1073741824}")
         if [[ "$quota_bytes" =~ ^[0-9]+$ ]] && (( new_total >= quota_bytes )); then
@@ -927,6 +968,7 @@ while true; do
     sleep "$SCAN_INTERVAL"
 done
 EOF
+    sed -i "s/__LIMITER_VERSION__/$LIMITER_VERSION/" "$LIMITER_SCRIPT"
     chmod +x "$LIMITER_SCRIPT"
     # Strip DOS line endings in case menu.sh was uploaded from Windows
     sed -i 's/\r$//' "$LIMITER_SCRIPT" 2>/dev/null
@@ -964,7 +1006,7 @@ EOF
 }
 
 sync_runtime_components_if_needed() {
-    local limiter_marker="# NOVA XTUNNEL limiter version 2026-04-05.1"
+    local limiter_marker="# NOVA XTUNNEL limiter version $LIMITER_VERSION"
     cleanup_legacy_bandwidth_runtime
     ensure_ssh_client_alive_config
     if [[ ! -f "$LIMITER_SCRIPT" ]] || ! grep -Fqx "$limiter_marker" "$LIMITER_SCRIPT" 2>/dev/null; then
@@ -5073,6 +5115,13 @@ if [[ "$1" == "--install-setup" ]]; then
     exit 0
 fi
 
+
+# Non-interactive: apply runtime component updates (limiter, keepalive...) exactly like
+# opening `menu` would, then exit. Called by terminal-panel/update.sh after a git pull.
+if [[ "$1" == "--sync-runtime" ]]; then
+    sync_runtime_components_if_needed
+    exit 0
+fi
 
 if [[ "$1" == "--exec" ]]; then
     shift

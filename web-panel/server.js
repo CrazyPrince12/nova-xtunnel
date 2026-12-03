@@ -9,6 +9,7 @@ const https = require('https');
 const cron = require('node-cron');
 
 const config = require('./config');
+const icons = require('./lib/icons');
 require('./db/database'); // bootstraps schema + default admin
 
 const authRoutes = require('./routes/auth');
@@ -64,6 +65,8 @@ app.use((req, res, next) => {
   res.locals.t = (key) => i18n.t(key, lang);
   // Dynamic-unit data size formatter (Ko/Mo/Go/... instead of always "Go") for use in views.
   res.locals.fmtData = (gb) => format.formatDataSize(gb, lang);
+  // Inline SVG icons (replaces emojis in the UI) - use with <%- icon('name') %> in views.
+  res.locals.icon = icons.icon;
   next();
 });
 

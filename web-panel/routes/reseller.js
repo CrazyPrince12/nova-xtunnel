@@ -4,6 +4,7 @@ const quota = require('../lib/quota');
 const clientsLib = require('../lib/clients');
 const audit = require('../lib/audit');
 const connectionInfo = require('../lib/connectionInfo');
+const liveStats = require('../lib/liveStats');
 const config = require('../config');
 const { requireReseller } = require('../middleware/auth');
 
@@ -37,6 +38,15 @@ router.get('/', (req, res) => {
     reseller, stats, clients, deletedClients, activity, allowedProtocols,
     error: req.query.error, success: req.query.success
   });
+});
+
+// JSON polled by the dashboard (public/js/panel.js) to refresh the consumed quota and the
+// online counters in real time. The limiter updates per-client usage every 30 s.
+router.get('/live-stats', (req, res) => {
+  const reseller = loadSelf(req);
+  if (!reseller) return res.status(401).json({ error: 'unauthorized' });
+  res.set('Cache-Control', 'no-store');
+  res.json(liveStats.buildLiveStats(reseller, res.locals.fmtData));
 });
 
 router.get('/activity', (req, res) => {

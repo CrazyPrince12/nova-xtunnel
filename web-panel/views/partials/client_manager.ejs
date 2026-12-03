@@ -81,20 +81,20 @@
         <td><span class="pill <%= c.status %>">
           <%= { active: t('clients.status.active'), locked_manual: t('clients.status.locked_manual'), locked_expired: t('clients.status.locked_expired'), locked_reseller: t('clients.status.locked_reseller') }[c.status] || c.status %>
         </span></td>
-        <td class="mono"><%= c.type === 'ssh' ? ((c.onlineCount || 0) + ' / ' + c.max_connections) : '—' %></td>
+        <td class="mono" data-live-client-online="<%= c.id %>"><%= c.type === 'ssh' ? ((c.onlineCount || 0) + ' / ' + c.max_connections) : '—' %></td>
         <td class="mono">
           <%= c.quota_gb == null ? t('common.unlimited') : fmtData(c.quota_gb) %>
           <% if (c.usageGb != null) { %>
-            <div class="quota-text"><span class="quota-text-label"><%= t('common.used') %>:</span> <span class="quota-text-value"><%= fmtData(c.usageGb) %></span></div>
+            <div class="quota-text"><span class="quota-text-label"><%= t('common.used') %>:</span> <span class="quota-text-value" data-live-client-used="<%= c.id %>"><%= fmtData(c.usageGb) %></span></div>
             <% if (c.quota_gb != null && c.quota_gb > 0) {
                  const quotaPct = Math.min(100, Math.round((c.usageGb / c.quota_gb) * 100));
                  const quotaLevel = quotaPct >= 100 ? 'quota-bar-danger' : (quotaPct >= 80 ? 'quota-bar-warning' : '');
             %>
               <div class="quota-bar-row" style="margin-top:4px;">
                 <div class="quota-bar-track">
-                  <div class="quota-bar-fill <%= quotaLevel %>" style="width: <%= quotaPct %>%;"></div>
+                  <div class="quota-bar-fill <%= quotaLevel %>" data-live-client-bar="<%= c.id %>" style="width: <%= quotaPct %>%;"></div>
                 </div>
-                <span class="quota-bar-pct <%= quotaLevel %>"><%= quotaPct %>%</span>
+                <span class="quota-bar-pct <%= quotaLevel %>" data-live-client-pct="<%= c.id %>"><%= quotaPct %>%</span>
               </div>
             <% } %>
           <% } %>
@@ -129,7 +129,7 @@
       <tr id="conn-<%= c.id %>" class="hidden-edit">
         <td colspan="7" class="detail-row-cell" style="background: var(--surface-alt);">
           <div style="display:flex; justify-content:flex-end;">
-            <button type="button" class="btn-ghost small" onclick="toggleRow('conn-<%= c.id %>')">✕ <%= t('common.close') %></button>
+            <button type="button" class="btn-ghost small" onclick="toggleRow('conn-<%= c.id %>')"><%- icon('x') %> <%= t('common.close') %></button>
           </div>
           <div style="padding: 0 4px 10px; display: flex; flex-wrap: wrap; gap: 20px;">
             <div>
@@ -148,6 +148,9 @@
               </div>
             <% }) %>
           </div>
+          <%# Hidden text copied by "Copy info" and pasted into WhatsApp/Telegram for the client.
+              It intentionally keeps its emojis: it is never displayed on the site, and SVG icons
+              cannot be copied as text into a chat message. %>
           <pre id="copy-<%= c.id %>" style="display:none;">
 ╔════════════════════════════╗
     🌐  𝗡𝗢𝗩𝗔 𝗫𝗧𝗨𝗡𝗡𝗘𝗟  🌐
@@ -177,7 +180,7 @@
       <tr id="edit-<%= c.id %>" class="hidden-edit">
         <td colspan="7" class="detail-row-cell" style="background: var(--surface-alt);">
           <div style="display:flex; justify-content:flex-end;">
-            <button type="button" class="btn-ghost small" onclick="toggleRow('edit-<%= c.id %>')">✕ <%= t('common.close') %></button>
+            <button type="button" class="btn-ghost small" onclick="toggleRow('edit-<%= c.id %>')"><%- icon('x') %> <%= t('common.close') %></button>
           </div>
           <form method="POST" action="<%= clientBase %>/<%= c.id %>/edit" class="grid-3" style="padding: 0 4px 10px;">
             <% if (c.type === 'ssh') { %>
@@ -203,7 +206,7 @@
       <tr id="pwd-<%= c.id %>" class="hidden-edit">
         <td colspan="7" class="detail-row-cell" style="background: var(--surface-alt);">
           <div style="display:flex; justify-content:flex-end;">
-            <button type="button" class="btn-ghost small" onclick="toggleRow('pwd-<%= c.id %>')">✕ <%= t('common.close') %></button>
+            <button type="button" class="btn-ghost small" onclick="toggleRow('pwd-<%= c.id %>')"><%- icon('x') %> <%= t('common.close') %></button>
           </div>
           <form method="POST" action="<%= clientBase %>/<%= c.id %>/password" class="grid-3" style="padding: 0 4px 10px;">
             <div>
