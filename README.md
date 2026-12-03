@@ -54,7 +54,7 @@ nova-x-tunnel/
 **🚀 Quick Installation**
 One-Command Install
 ```bash
-curl -fsSL https://raw.githubusercontent.com/NOSTRA-DevOps/nova-xtunnel/main/bootstrap.sh | sudo bash
+curl -fsSL https://raw.githubusercontent.com/CrazyPrince12/nova-xtunnel/main/bootstrap.sh | sudo bash
 ```
 
 The bootstrap script intelligently detects installed components:
@@ -77,7 +77,7 @@ bash web-panel/update.sh
 Terminal Panel
 ```bash
 
-git clone https://github.com/NOSTRA-DevOps/nova-xtunnel.git nova-x-tunnel
+git clone https://github.com/CrazyPrince12/nova-xtunnel.git nova-x-tunnel
 cd nova-x-tunnel/terminal-panel
 sudo bash install.sh
 ```

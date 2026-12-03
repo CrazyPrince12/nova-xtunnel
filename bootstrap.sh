@@ -3,11 +3,17 @@
 #
 # Installation (première fois) OU mise à jour (fois suivantes) — même commande :
 #
-#   curl -fsSL https://raw.githubusercontent.com/NOSTRA-DevOps/nova-xtunnel/main/bootstrap.sh | sudo bash
+#   curl -fsSL https://raw.githubusercontent.com/CrazyPrince12/nova-xtunnel/main/bootstrap.sh | sudo bash
+#
+# Another repository can be used without editing this file:
+#   NOVA_REPO_URL=https://github.com/<user>/<repo>.git bash bootstrap.sh
 #
 set -e
 
-REPO_URL="https://github.com/NOSTRA-DevOps/nova-xtunnel.git"
+DEFAULT_REPO_URL="https://github.com/CrazyPrince12/nova-xtunnel.git"
+REPO_URL="${NOVA_REPO_URL:-$DEFAULT_REPO_URL}"
+# Installs made before the switch to this repository still track the original upstream.
+LEGACY_REPO_PATTERN="NOSTRA-DevOps/nova-xtunnel"
 INSTALL_DIR="/opt/nova-x-tunnel"
 
 if [[ $EUID -ne 0 ]]; then
@@ -28,7 +34,24 @@ fi
 
 if [ -d "$INSTALL_DIR/.git" ]; then
   echo "🔄 Repository already present in $INSTALL_DIR — updating (git pull)..."
-  git -C "$INSTALL_DIR" pull
+
+  # Point an older install (cloned from the original upstream) at this repository, so it
+  # receives the updates published here. An explicit NOVA_REPO_URL always wins.
+  CURRENT_URL="$(git -C "$INSTALL_DIR" remote get-url origin 2>/dev/null || true)"
+  if [[ "$CURRENT_URL" != "$REPO_URL" ]] && { [[ "$CURRENT_URL" == *"$LEGACY_REPO_PATTERN"* ]] || [[ -n "${NOVA_REPO_URL:-}" ]]; }; then
+    echo "🔁 Switching update source: ${CURRENT_URL:-none} → $REPO_URL"
+    git -C "$INSTALL_DIR" remote set-url origin "$REPO_URL" 2>/dev/null \
+      || git -C "$INSTALL_DIR" remote add origin "$REPO_URL"
+  fi
+
+  # npm rewrites this file during installs; restore it so it can't block the pull.
+  git -C "$INSTALL_DIR" checkout -- web-panel/package-lock.json 2>/dev/null || true
+
+  if ! git -C "$INSTALL_DIR" pull --ff-only origin main; then
+    echo "❌ git pull failed (local changes or diverging history in $INSTALL_DIR)."
+    echo "   Inspect with: cd $INSTALL_DIR && git status"
+    exit 1
+  fi
   MODE="update"
 else
   echo "📥 Cloning repository into $INSTALL_DIR..."

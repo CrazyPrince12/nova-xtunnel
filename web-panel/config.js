@@ -8,6 +8,9 @@ const path = require('path');
 module.exports = {
   VERSION: '2.0.0',
 
+  // Name shown everywhere on the web panel (titles, login, sidebar, copied client info).
+  BRAND_NAME: 'CRAZY-FREE-SURF',
+
   // Web server
   PORT: process.env.PORT || 3000,
   SESSION_SECRET: process.env.SESSION_SECRET || 'change-this-secret-in-.env',

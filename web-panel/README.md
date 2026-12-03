@@ -49,7 +49,7 @@ its own Nginx instance — no existing HAProxy config is touched.
 
 ```bash
 cd /opt
-git clone https://github.com/NOSTRA-DevOps/nova-xtunnel.git nova-x-tunnel
+git clone https://github.com/CrazyPrince12/nova-xtunnel.git nova-x-tunnel
 cd nova-x-tunnel/web-panel
 sudo bash deploy/install.sh
 ```

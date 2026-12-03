@@ -41,7 +41,7 @@ app.use(express.urlencoded({ extended: true }));
 app.use(express.static(path.join(__dirname, 'public')));
 
 app.use(session({
-  name: 'novaxpanel.sid',
+  name: 'cfs.sid',
   store: new SqliteSessionStore({ dbPath: path.join(__dirname, 'db', 'sessions.sqlite3') }),
   secret: config.SESSION_SECRET,
   resave: false,
@@ -59,6 +59,7 @@ app.use((req, res, next) => {
   res.locals.role = req.session ? req.session.role : null;
   res.locals.username = req.session ? req.session.username : null;
   res.locals.version = config.VERSION;
+  res.locals.brand = config.BRAND_NAME;
   res.locals.currentPath = req.path;
   const lang = (req.session && req.session.lang === 'en') ? 'en' : 'fr';
   res.locals.lang = lang;
