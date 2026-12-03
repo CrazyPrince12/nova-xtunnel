@@ -371,7 +371,8 @@ form.inline { display: inline; }
 .about-tagline .icon, .about-closing .icon { color: var(--violet); }
 .about-link .icon { color: var(--cyan); }
 .about-link .icon-brand-whatsapp { color: #25D366; }
-.about-link .icon-brand-discord { color: #5865F2; }
-.about-link .icon-brand-telegram { color: #26A5E4; }
-.about-link .icon-brand-facebook { color: #1877F2; }
-.about-link .icon-brand-youtube { color: #FF0000; }
+
+/* About page: owner contact card */
+.about-contact { max-width: 420px; text-align: center; }
+.about-contact-name { font-family: 'Space Grotesk', sans-serif; font-size: 22px; font-weight: 700; margin: 18px 0 14px; }
+.about-contact-whatsapp { justify-content: center; }
